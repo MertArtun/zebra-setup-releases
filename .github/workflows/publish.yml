@@ -33,7 +33,7 @@ jobs:
           jq -e --arg url "$url" --arg hash "$hash" --arg name "$name" \
             '.apkUrl == $url and .sha256 == $hash and .versionName == $name' roll-update.json
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          cert=$("$tools/apksigner" verify --print-certs "$file" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          cert=$("$tools/apksigner" verify --print-certs "$file" | sed -n 's/^.* certificate SHA-256 digest: //p' | sort -u)
           test "$cert" = fb51c854cdacc87ae0453e3b3ce671be3f7f44f840bc2e4651fd210ca7bf63e1
           "$tools/aapt" dump badging "$file" > "$RUNNER_TEMP/badging"
           grep -F "package: name='com.fmna.zebraqln420.rolltest' versionCode='$version' versionName='$name'" "$RUNNER_TEMP/badging"
