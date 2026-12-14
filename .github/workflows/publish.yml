@@ -1,0 +1,48 @@
+name: Publish Zebra Setup
+on:
+  push:
+    branches: [main]
+    paths: [dist/roll-update.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency: publish-zebra
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify manifest, Android identity and signature before release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd dist
+          file=FMNA-Zebra-ROLL.apk
+          version=$(jq -er '.versionCode | numbers' roll-update.json)
+          [[ "$version" =~ ^[0-9]{4,10}$ ]] && (( version > 9148 )) || exit 1
+          tag="roll-$version"
+          name="4.27-roll.$(( version - 9138 ))"
+          hash=$(sha256sum "$file" | cut -d' ' -f1)
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file"
+          jq -e --arg url "$url" --arg hash "$hash" --arg name "$name" \
+            '.apkUrl == $url and .sha256 == $hash and .versionName == $name' roll-update.json
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          cert=$("$tools/apksigner" verify --print-certs "$file" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$cert" = fb51c854cdacc87ae0453e3b3ce671be3f7f44f840bc2e4651fd210ca7bf63e1
+          "$tools/aapt" dump badging "$file" > "$RUNNER_TEMP/badging"
+          grep -F "package: name='com.fmna.zebraqln420.rolltest' versionCode='$version' versionName='$name'" "$RUNNER_TEMP/badging"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          if gh release view "$tag" --json isDraft --jq .isDraft > "$RUNNER_TEMP/draft"; then
+            if grep -qx false "$RUNNER_TEMP/draft"; then exit 0; fi
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "FMNA+ Zebra Setup · $name" \
+              --notes "Android · Zebra QLn420 · 4 × 6 in. Install over the existing ROLL app to keep this phone’s settings."
+          fi
+          gh release upload "$tag" "$file" roll-update.json ../QR.png ../Zebra-01-30.pdf --clobber
+          gh release edit "$tag" --draft=false --latest
