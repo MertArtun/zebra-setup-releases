@@ -1,0 +1,9 @@
+{
+  "versionCode": 9149,
+  "versionName": "4.27-roll.11",
+  "sha256": "594d6a488fe024488e5bc0772790bfaa6dc7e01ba28b5e3387b1eeadd0cac1b4",
+  "apkUrl": "https://github.com/MertArtun/zebra-setup-releases/releases/download/roll-9149/FMNA-Zebra-ROLL.apk",
+  "notes": "Numbered printers and guided setup.",
+  "notesEs": "Impresoras numeradas y configuración guiada.",
+  "notesTr": "Numaralı yazıcılar ve adım adım kurulum."
+}
